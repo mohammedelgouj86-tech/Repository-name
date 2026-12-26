@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useStore } from '@/lib/storeContext';
 import { Sparkles, ShieldCheck, Truck, ArrowRight, Star, ShoppingBag } from "@/components/ui/lucide";
@@ -9,6 +9,9 @@ export default function HomeContent() {
   const { products, settings, addToCart } = useStore();
   const featuredProducts = products.filter(p => p.isFeatured);
   const [currentSlide, setCurrentSlide] = useState(0);
+
+  const desktopVideoRef = useRef<HTMLVideoElement>(null);
+  const mobileVideoRef = useRef<HTMLVideoElement>(null);
 
   // Auto carousel for featured perfumes
   useEffect(() => {
@@ -19,16 +22,69 @@ export default function HomeContent() {
     return () => clearInterval(interval);
   }, [featuredProducts.length]);
 
+  // Handle video autoplay with promise catch
+  useEffect(() => {
+    const playVideo = async (videoEl: HTMLVideoElement | null) => {
+      if (videoEl) {
+        try {
+          await videoEl.play();
+        } catch (err) {
+          console.log("Autoplay prevented or failed:", err);
+        }
+      }
+    };
+    playVideo(desktopVideoRef.current);
+    playVideo(mobileVideoRef.current);
+  }, []);
+
   return (
     <div className="flex flex-col min-h-screen bg-[#0b0b0b] text-[#f4e8c1]">
-      {/* Cinematic Hero Section */}
-      <section className="relative min-h-[90vh] flex items-center justify-center bg-gradient-to-b from-[#141414] via-[#0d0d0d] to-[#080808] border-b border-[#d4af37]/30 overflow-hidden px-4 py-24">
-        {/* Animated Gold Light Effects */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[350px] bg-gradient-to-tr from-[#d4af37]/15 to-amber-600/10 blur-[120px] rounded-full pointer-events-none animate-pulse"></div>
-        <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#d4af37_1px,transparent_1px)] [background-size:32px_32px]"></div>
+      {/* Cinematic Hero Section with Background Videos */}
+      <section className="relative min-h-[90vh] flex items-center justify-center bg-[#0b0b0b] border-b border-[#d4af37]/30 overflow-hidden px-4 py-24">
+        {/* Background Videos Container */}
+        <div className="absolute inset-0 w-full h-full overflow-hidden z-0 pointer-events-none bg-black">
+          {/* Desktop Video (16:9 / screens >= 768px) */}
+          <video
+            ref={desktopVideoRef}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            src="/videos/desktop.mp4"
+            className="hidden md:block absolute inset-0 w-full h-full object-cover opacity-80"
+            onError={(e) => console.error("Desktop video error:", e)}
+          >
+            <source src="/videos/desktop.mp4" type="video/mp4" />
+            متصفحك لا يدعم تشغيل الفيديو.
+          </video>
 
-        <div className="relative max-w-5xl mx-auto text-center space-y-8 z-10 animate-fade-in">
-          <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#1a1710] border border-[#d4af37]/50 text-[#d4af37] text-xs font-bold tracking-widest uppercase shadow-[0_0_20px_rgba(212,175,55,0.2)] animate-float">
+          {/* Mobile Video (9:16 / screens < 768px) */}
+          <video
+            ref={mobileVideoRef}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            src="/videos/mobile.mp4"
+            className="block md:hidden absolute inset-0 w-full h-full object-cover opacity-80"
+            onError={(e) => console.error("Mobile video error:", e)}
+          >
+            <source src="/videos/mobile.mp4" type="video/mp4" />
+            متصفحك لا يدعم تشغيل الفيديو.
+          </video>
+
+          {/* Dark Gradient Overlay for optimal Arabic text clarity */}
+          <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/85 z-10"></div>
+
+          {/* Subtle gold pattern grid */}
+          <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#d4af37_1px,transparent_1px)] [background-size:32px_32px] z-10"></div>
+        </div>
+
+        {/* Hero Content */}
+        <div className="relative max-w-5xl mx-auto text-center space-y-8 z-20 animate-fade-in">
+          <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#1a1710]/80 backdrop-blur-md border border-[#d4af37]/50 text-[#d4af37] text-xs font-bold tracking-widest uppercase shadow-[0_0_20px_rgba(212,175,55,0.2)] animate-float">
             <Sparkles size={16} /> دار العطور الملكية الفاخرة في المغرب
           </div>
 
@@ -49,7 +105,7 @@ export default function HomeContent() {
             </Link>
             <Link
               href="/offers"
-              className="w-full sm:w-auto px-9 py-4 rounded-xl bg-[#141414] border border-[#d4af37]/50 text-[#d4af37] font-bold text-sm tracking-wider uppercase hover:bg-[#1f1a10] hover:border-[#d4af37] transition-all"
+              className="w-full sm:w-auto px-9 py-4 rounded-xl bg-[#141414]/80 backdrop-blur-md border border-[#d4af37]/50 text-[#d4af37] font-bold text-sm tracking-wider uppercase hover:bg-[#1f1a10] hover:border-[#d4af37] transition-all"
             >
               ✨ العروض الخاصة والخصومات
             </Link>
