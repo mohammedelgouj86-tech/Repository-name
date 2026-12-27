@@ -52,10 +52,11 @@ export default function HomeContent() {
             playsInline
             preload="auto"
             src="/videos/desktop.mp4"
-            className="hidden md:block absolute inset-0 w-full h-full object-cover opacity-80"
+            className="hidden md:block absolute inset-0 w-full h-full object-cover opacity-90"
             onError={(e) => console.error("Desktop video error:", e)}
           >
             <source src="/videos/desktop.mp4" type="video/mp4" />
+            <source src="/videos/%D8%A7%D9%84%D8%A7%D9%81%D9%82%D9%8A.mp4" type="video/mp4" />
             متصفحك لا يدعم تشغيل الفيديو.
           </video>
 
@@ -68,10 +69,11 @@ export default function HomeContent() {
             playsInline
             preload="auto"
             src="/videos/mobile.mp4"
-            className="block md:hidden absolute inset-0 w-full h-full object-cover opacity-80"
+            className="block md:hidden absolute inset-0 w-full h-full object-cover opacity-90"
             onError={(e) => console.error("Mobile video error:", e)}
           >
             <source src="/videos/mobile.mp4" type="video/mp4" />
+            <source src="/videos/%D8%A7%D9%84%D8%B9%D9%85%D9%88%D8%AF%D9%8A.mp4" type="video/mp4" />
             متصفحك لا يدعم تشغيل الفيديو.
           </video>
 
