@@ -2,11 +2,39 @@
 import React, { useState } from 'react';
 import { useStore } from '@/lib/storeContext';
 import { Product, Order } from '@/lib/types';
-import { LayoutDashboard, Package, ShoppingCart, Settings, Plus, Edit, Trash2, CheckCircle, Clock, Truck, ShieldCheck, X } from "@/components/ui/lucide";
+import { LayoutDashboard, Package, ShoppingCart, Settings, Plus, Edit, Trash2, CheckCircle, Clock, Truck, ShieldCheck, X, Lock, Film } from "@/components/ui/lucide";
 
 export default function AdminContent() {
   const { products, orders, settings, addProduct, updateProduct, deleteProduct, updateOrderStatus, updateSettings } = useStore();
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'products' | 'orders' | 'settings'>('dashboard');
+
+  // Authentication State
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return sessionStorage.getItem('mr_admin_auth') === 'true';
+    }
+    return false;
+  });
+  const [usernameInput, setUsernameInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [loginError, setLoginError] = useState('');
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (usernameInput === 'admin' && passwordInput === 'maisonroyale2026') {
+      setIsAuthenticated(true);
+      sessionStorage.setItem('mr_admin_auth', 'true');
+      setLoginError('');
+    } else {
+      setLoginError('اسم المستخدم أو كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.');
+    }
+  };
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    sessionStorage.removeItem('mr_admin_auth');
+  };
+
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'products' | 'orders' | 'settings' | 'videos'>('dashboard');
 
   // Product modal state
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
@@ -115,6 +143,65 @@ export default function AdminContent() {
 
   const totalSales = orders.reduce((sum, o) => sum + o.totalAmount, 0);
 
+  if (!isAuthenticated) {
+    return (
+      <div className="max-w-md mx-auto my-20 px-4">
+        <div className="bg-[#141414] border border-[#d4af37]/40 rounded-3xl p-8 shadow-2xl space-y-6">
+          <div className="text-center space-y-2">
+            <div className="w-12 h-12 rounded-2xl bg-[#d4af37]/20 border border-[#d4af37]/40 flex items-center justify-center mx-auto text-[#d4af37]">
+              <Lock size={24} />
+            </div>
+            <h1 className="text-2xl font-serif font-bold text-white">تسجيل دخول الإدارة</h1>
+            <p className="text-xs text-zinc-400">منطقة محمية خاصة بمديري متجر Maison Royale Maroc</p>
+          </div>
+
+          {loginError && (
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs text-center">
+              {loginError}
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">اسم المستخدم</label>
+              <input
+                type="text"
+                required
+                value={usernameInput}
+                onChange={e => setUsernameInput(e.target.value)}
+                placeholder="admin"
+                className="w-full bg-[#1a1a1a] border border-zinc-800 rounded-xl px-4 py-3 text-xs text-white focus:border-[#d4af37] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">كلمة المرور</label>
+              <input
+                type="password"
+                required
+                value={passwordInput}
+                onChange={e => setPasswordInput(e.target.value)}
+                placeholder="••••••••••••"
+                className="w-full bg-[#1a1a1a] border border-zinc-800 rounded-xl px-4 py-3 text-xs text-white focus:border-[#d4af37] focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3.5 bg-gradient-to-r from-[#d4af37] via-[#f7efd2] to-[#aa820a] text-black font-bold text-xs rounded-xl shadow-lg hover:opacity-95 transition-all uppercase tracking-wider mt-2"
+            >
+              تسجيل الدخول الآمن
+            </button>
+          </form>
+
+          <div className="pt-4 border-t border-zinc-800 text-center text-[10px] text-zinc-500">
+            اسم المستخدم الافتراضي: <code className="text-[#d4af37]">admin</code> | كلمة المرور: <code className="text-[#d4af37]">maisonroyale2026</code>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 pb-6 border-b border-zinc-800 gap-4">
@@ -123,12 +210,12 @@ export default function AdminContent() {
           <p className="text-xs text-zinc-400">إدارة المنتجات، الطلبات وإعدادات متجر ميزون رويال</p>
         </div>
 
-        {/* Admin Navigation Tabs */}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {[
             { id: 'dashboard', label: 'الرئيسية', icon: LayoutDashboard },
             { id: 'products', label: 'المنتجات', icon: Package },
             { id: 'orders', label: 'الطلبات', icon: ShoppingCart },
+            { id: 'videos', label: 'الفيديوهات', icon: Film },
             { id: 'settings', label: 'الإعدادات', icon: Settings },
           ].map(tab => {
             const Icon = tab.icon;
@@ -146,10 +233,15 @@ export default function AdminContent() {
               </button>
             );
           })}
+          <button
+            onClick={handleLogout}
+            className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-red-500/20 border border-red-500/30 text-red-300 hover:bg-red-500/30 transition-all"
+          >
+            خروج
+          </button>
         </div>
       </div>
 
-      {/* DASHBOARD TAB */}
       {activeTab === 'dashboard' && (
         <div className="space-y-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -211,7 +303,6 @@ export default function AdminContent() {
         </div>
       )}
 
-      {/* PRODUCTS TAB */}
       {activeTab === 'products' && (
         <div className="space-y-6">
           <div className="flex justify-between items-center">
@@ -256,10 +347,9 @@ export default function AdminContent() {
         </div>
       )}
 
-      {/* ORDERS TAB */}
       {activeTab === 'orders' && (
         <div className="space-y-6">
-          <h2 className="text-xl font-serif font-bold text-white">إجال الطلبات الواردة</h2>
+          <h2 className="text-xl font-serif font-bold text-white">إدارة الطلبات الواردة</h2>
           {orders.length === 0 ? (
             <div className="bg-[#141414] p-12 rounded-2xl border border-zinc-800 text-center text-zinc-400">
               لا توجد طلبات مسجلة حتى الآن.
@@ -315,7 +405,33 @@ export default function AdminContent() {
         </div>
       )}
 
-      {/* SETTINGS TAB */}
+      {activeTab === 'videos' && (
+        <div className="bg-[#141414] p-8 rounded-2xl border border-[#d4af37]/30 max-w-2xl mx-auto shadow-xl space-y-6">
+          <div>
+            <h2 className="text-xl font-serif font-bold text-white mb-2">إدارة فيديوهات الواجهة الرئيسية (Hero Section)</h2>
+            <p className="text-xs text-zinc-400">يتم تحميل وعرض الفيديوهات تلقائياً في خلفية الصفحة الرئيسية للشاشات الكبيرة والهواتف.</p>
+          </div>
+
+          <div className="space-y-6 pt-4">
+            <div className="p-5 rounded-2xl bg-[#1a1a1a] border border-zinc-800 space-y-3">
+              <h3 className="text-sm font-bold text-[#d4af37]">🎬 فيديو الحاسوب (Desktop Horizontal)</h3>
+              <p className="text-xs text-zinc-400">الملف الحالي المستخدم: <code className="text-white bg-black px-2 py-1 rounded">/videos/desktop.mp4</code></p>
+              <div className="text-[11px] text-zinc-400 bg-black/40 p-3 rounded-xl border border-zinc-800">
+                لإستبدال الفيديو، قم بوضع ملف الفيديو الجديد باسم <code className="text-[#d4af37]">desktop.mp4</code> داخل مجلد <code className="text-[#d4af37]">public/videos/</code> مباشرة عبر الخادم أو مستودع الكود.
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-[#1a1a1a] border border-zinc-800 space-y-3">
+              <h3 className="text-sm font-bold text-[#d4af37]">📱 فيديو الهاتف (Mobile Vertical)</h3>
+              <p className="text-xs text-zinc-400">الملف الحالي المستخدم: <code className="text-white bg-black px-2 py-1 rounded">/videos/mobile.mp4</code></p>
+              <div className="text-[11px] text-zinc-400 bg-black/40 p-3 rounded-xl border border-zinc-800">
+                لإستبدال الفيديو، قم بوضع ملف الفيديو الجديد باسم <code className="text-[#d4af37]">mobile.mp4</code> داخل مجلد <code className="text-[#d4af37]">public/videos/</code> مباشرة عبر الخادم أو مستودع الكود.
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {activeTab === 'settings' && (
         <div className="bg-[#141414] p-8 rounded-2xl border border-[#d4af37]/30 max-w-2xl mx-auto shadow-xl">
           <h2 className="text-xl font-serif font-bold text-white mb-6">إعدادات المتجر العامة والواتساب</h2>
@@ -383,7 +499,6 @@ export default function AdminContent() {
         </div>
       )}
 
-      {/* Product Add/Edit Modal */}
       {isProductModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-[#141414] border border-[#d4af37]/40 rounded-2xl max-w-lg w-full p-6 space-y-6 shadow-2xl my-8">
