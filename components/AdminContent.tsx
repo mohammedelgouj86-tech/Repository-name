@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { useStore } from '@/lib/storeContext';
 import { Product, Order } from '@/lib/types';
-import { LayoutDashboard, Package, ShoppingCart, Settings, Plus, Edit, Trash2, CheckCircle, Clock, Truck, ShieldCheck, X, Lock, Film } from "@/components/ui/lucide";
+import { LayoutDashboard, Package, ShoppingCart, Settings, Plus, Edit, Trash2, CheckCircle, Clock, Truck, ShieldCheck, X, Lock, Film, User } from "@/components/ui/lucide";
 
 export default function AdminContent() {
   const { products, orders, settings, addProduct, updateProduct, deleteProduct, updateOrderStatus, updateSettings } = useStore();
@@ -18,9 +18,23 @@ export default function AdminContent() {
   const [passwordInput, setPasswordInput] = useState('');
   const [loginError, setLoginError] = useState('');
 
+  // Owner Account Management state
+  const currentAdminUser = settings.adminUsername || 'admin';
+  const currentAdminEmail = settings.adminEmail || 'admin@maisonroyale.ma';
+
+  const [newUsername, setNewUsername] = useState(currentAdminUser);
+  const [newEmail, setNewEmail] = useState(currentAdminEmail);
+  const [currentPasswordForUpdate, setCurrentPasswordForUpdate] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setNewPasswordConfirm] = useState('');
+  const [accountMessage, setAccountMessage] = useState({ text: '', type: '' });
+
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (usernameInput === 'admin' && passwordInput === 'maisonroyale2026') {
+    const activeUser = settings.adminUsername || 'admin';
+    const activePassHash = settings.adminPasswordHash || 'maisonroyale2026'; // Default password
+
+    if (usernameInput === activeUser && passwordInput === activePassHash) {
       setIsAuthenticated(true);
       sessionStorage.setItem('mr_admin_auth', 'true');
       setLoginError('');
@@ -34,7 +48,33 @@ export default function AdminContent() {
     sessionStorage.removeItem('mr_admin_auth');
   };
 
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'products' | 'orders' | 'settings' | 'videos'>('dashboard');
+  const handleUpdateAccount = (e: React.FormEvent) => {
+    e.preventDefault();
+    const activePassHash = settings.adminPasswordHash || 'maisonroyale2026';
+
+    if (currentPasswordForUpdate !== activePassHash) {
+      setAccountMessage({ text: 'كلمة المرور الحالية غير صحيحة!', type: 'error' });
+      return;
+    }
+
+    if (newPassword && newPassword !== confirmPassword) {
+      setAccountMessage({ text: 'كلمة المرور الجديدة غير متطابقة!', type: 'error' });
+      return;
+    }
+
+    updateSettings({
+      adminUsername: newUsername,
+      adminEmail: newEmail,
+      ...(newPassword ? { adminPasswordHash: newPassword } : {})
+    });
+
+    setCurrentPasswordForUpdate('');
+    setNewPassword('');
+    setNewPasswordConfirm('');
+    setAccountMessage({ text: 'تم تحديث بيانات حساب المالك بنجاح!', type: 'success' });
+  };
+
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'products' | 'orders' | 'videos' | 'settings' | 'account'>('dashboard');
 
   // Product modal state
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
@@ -152,7 +192,7 @@ export default function AdminContent() {
               <Lock size={24} />
             </div>
             <h1 className="text-2xl font-serif font-bold text-white">تسجيل دخول الإدارة</h1>
-            <p className="text-xs text-zinc-400">منطقة محمية خاصة بمديري متجر Maison Royale Maroc</p>
+            <p className="text-xs text-zinc-400">منطقة محمية خاصة بمالك ومتجر Maison Royale Maroc</p>
           </div>
 
           {loginError && (
@@ -195,7 +235,7 @@ export default function AdminContent() {
           </form>
 
           <div className="pt-4 border-t border-zinc-800 text-center text-[10px] text-zinc-500">
-            اسم المستخدم الافتراضي: <code className="text-[#d4af37]">admin</code> | كلمة المرور: <code className="text-[#d4af37]">maisonroyale2026</code>
+            اسم المستخدم الافتراضي: <code className="text-[#d4af37]">{settings.adminUsername || 'admin'}</code> | كلمة المرور: <code className="text-[#d4af37]">maisonroyale2026</code>
           </div>
         </div>
       </div>
@@ -207,7 +247,7 @@ export default function AdminContent() {
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 pb-6 border-b border-zinc-800 gap-4">
         <div>
           <h1 className="text-3xl font-serif font-bold text-white">لوحة التحكم الإدارية</h1>
-          <p className="text-xs text-zinc-400">إدارة المنتجات، الطلبات وإعدادات متجر ميزون رويال</p>
+          <p className="text-xs text-zinc-400">إدارة المنتجات، الطلبات، إعدادات المتجر وحساب المالك</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -217,6 +257,7 @@ export default function AdminContent() {
             { id: 'orders', label: 'الطلبات', icon: ShoppingCart },
             { id: 'videos', label: 'الفيديوهات', icon: Film },
             { id: 'settings', label: 'الإعدادات', icon: Settings },
+            { id: 'account', label: 'حساب المالك', icon: User },
           ].map(tab => {
             const Icon = tab.icon;
             return (
@@ -429,6 +470,97 @@ export default function AdminContent() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {activeTab === 'account' && (
+        <div className="bg-[#141414] p-8 rounded-2xl border border-[#d4af37]/30 max-w-2xl mx-auto shadow-xl space-y-6">
+          <div>
+            <h2 className="text-xl font-serif font-bold text-white mb-2">إدارة حساب مالك المتجر (Owner Account)</h2>
+            <p className="text-xs text-zinc-400">تعديل اسم المستخدم، البريد الإلكتروني، وتغيير كلمة المرور الخاصة بلوحة التحكم.</p>
+          </div>
+
+          {accountMessage.text && (
+            <div className={`p-4 rounded-xl text-xs text-center border ${
+              accountMessage.type === 'success'
+                ? 'bg-green-500/10 border-green-500/30 text-green-300'
+                : 'bg-red-500/10 border-red-500/30 text-red-300'
+            }`}>
+              {accountMessage.text}
+            </div>
+          )}
+
+          <form onSubmit={handleUpdateAccount} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">اسم مستخدم الإدارة الجديد</label>
+              <input
+                type="text"
+                required
+                value={newUsername}
+                onChange={e => setNewUsername(e.target.value)}
+                className="w-full bg-[#1a1a1a] border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white focus:border-[#d4af37] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">البريد الإلكتروني للمالك</label>
+              <input
+                type="email"
+                required
+                value={newEmail}
+                onChange={e => setNewEmail(e.target.value)}
+                className="w-full bg-[#1a1a1a] border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white focus:border-[#d4af37] focus:outline-none"
+                dir="ltr"
+              />
+            </div>
+
+            <div className="pt-4 border-t border-zinc-800">
+              <h3 className="text-sm font-bold text-[#d4af37] mb-3">🔒 تغيير كلمة المرور</h3>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5">كلمة المرور الحالية (مطلوبة للتأكيد) *</label>
+                  <input
+                    type="password"
+                    required
+                    value={currentPasswordForUpdate}
+                    onChange={e => setCurrentPasswordForUpdate(e.target.value)}
+                    placeholder="••••••••••••"
+                    className="w-full bg-[#1a1a1a] border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white focus:border-[#d4af37] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5">كلمة المرور الجديدة (اختياري)</label>
+                  <input
+                    type="password"
+                    value={newPassword}
+                    onChange={e => setNewPassword(e.target.value)}
+                    placeholder="••••••••••••"
+                    className="w-full bg-[#1a1a1a] border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white focus:border-[#d4af37] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5">تأكيد كلمة المرور الجديدة</label>
+                  <input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={e => setNewPasswordConfirm(e.target.value)}
+                    placeholder="••••••••••••"
+                    className="w-full bg-[#1a1a1a] border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white focus:border-[#d4af37] focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3.5 bg-[#d4af37] text-black font-bold text-xs rounded-xl shadow-lg hover:bg-[#aa820a] transition-all mt-6 uppercase tracking-wider"
+            >
+              حفظ وتحديث بيانات الحساب
+            </button>
+          </form>
         </div>
       )}
 

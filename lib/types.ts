@@ -54,4 +54,8 @@ export interface StoreSettings {
   cities: string[];
   googleMapsUrl: string;
   openingHours: string;
+  adminUsername?: string;
+  adminPasswordHash?: string;
+  adminEmail?: string;
 }
+
