@@ -209,7 +209,7 @@ export default function AdminContent() {
                 required
                 value={usernameInput}
                 onChange={e => setUsernameInput(e.target.value)}
-                placeholder="admin"
+                placeholder="أدخل اسم المستخدم"
                 className="w-full bg-[#1a1a1a] border border-zinc-800 rounded-xl px-4 py-3 text-xs text-white focus:border-[#d4af37] focus:outline-none"
               />
             </div>
@@ -233,10 +233,6 @@ export default function AdminContent() {
               تسجيل الدخول الآمن
             </button>
           </form>
-
-          <div className="pt-4 border-t border-zinc-800 text-center text-[10px] text-zinc-500">
-            اسم المستخدم الافتراضي: <code className="text-[#d4af37]">{settings.adminUsername || 'admin'}</code> | كلمة المرور: <code className="text-[#d4af37]">maisonroyale2026</code>
-          </div>
         </div>
       </div>
     );
